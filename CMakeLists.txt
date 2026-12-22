@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
-project(dag_scheduler VERSION 0.2.0 LANGUAGES CXX)
-add_library(dag_scheduler src/scheduler.cpp src/online.cpp src/tensor.cpp)
+project(dag_scheduler VERSION 0.3.0 LANGUAGES CXX)
+add_library(dag_scheduler src/scheduler.cpp src/online.cpp src/tensor.cpp src/tensor_resilient.cpp)
 target_include_directories(dag_scheduler PUBLIC include)
 target_compile_features(dag_scheduler PUBLIC cxx_std_17)
 add_executable(dag-schedule src/main.cpp)
@@ -21,6 +21,9 @@ if(BUILD_TESTING)
   add_executable(dag-tensor-test tests/tensor_test.cpp)
   target_link_libraries(dag-tensor-test PRIVATE dag_scheduler)
   add_test(NAME dag-tensor-test COMMAND dag-tensor-test)
+  add_executable(dag-resilient-test tests/resilient_test.cpp)
+  target_link_libraries(dag-resilient-test PRIVATE dag_scheduler)
+  add_test(NAME dag-resilient-test COMMAND dag-resilient-test)
   add_test(NAME dag-tensor-cli COMMAND ${CMAKE_COMMAND}
     -DPROGRAM=$<TARGET_FILE:dag-tensor> -DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}
     -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/tensor_cli.cmake)

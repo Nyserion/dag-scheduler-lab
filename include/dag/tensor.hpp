@@ -1,8 +1,13 @@
 #pragma once
 
 #include "dag/scheduler.hpp"
+#include <stdexcept>
 
 namespace dag {
+
+struct TensorPolicyStall : std::runtime_error {
+    using std::runtime_error::runtime_error;
+};
 
 struct TensorInput {
     std::size_t producer;
@@ -33,7 +38,7 @@ struct TensorSchedule {
 // A local input is retained until its consumer ends; for a remote input, the
 // source is retained until copy end and destination from copy start to kernel
 // end. Zero-byte edges impose a dependency but have no transfer.
-// Invalid inputs throw invalid_argument. A greedy stall throws runtime_error
+// Invalid inputs throw invalid_argument. A greedy stall throws TensorPolicyStall
 // and is not proof that another launch order is infeasible. If actual event
 // time is unrepresentable, throws overflow_error.
 TensorSchedule schedule_tensors(const std::vector<TensorTask>& tasks,

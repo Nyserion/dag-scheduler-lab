@@ -14,3 +14,14 @@ foreach(mode transfer local)
     endif()
   endif()
 endforeach()
+
+execute_process(COMMAND "${PROGRAM}" greedy INPUT_FILE "${SOURCE}/examples/tensor_stall.txt"
+  RESULT_VARIABLE rc OUTPUT_VARIABLE output ERROR_VARIABLE summary)
+if(rc EQUAL 0 OR NOT summary MATCHES "policy stalled")
+  message(FATAL_ERROR "Greedy counterexample did not stall")
+endif()
+execute_process(COMMAND "${PROGRAM}" resilient INPUT_FILE "${SOURCE}/examples/tensor_stall.txt"
+  RESULT_VARIABLE rc OUTPUT_VARIABLE output ERROR_VARIABLE summary)
+if(NOT rc EQUAL 0 OR NOT summary MATCHES "makespan=4")
+  message(FATAL_ERROR "Recovery counterexample failed: ${output} ${summary}")
+endif()

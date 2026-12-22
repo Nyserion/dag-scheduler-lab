@@ -103,7 +103,7 @@ TensorSchedule schedule_tensors(const std::vector<TensorTask>& tasks,
     Id arrived = 0, completed = 0;
     while (completed < n) {
         if (ends.empty() && arrived == n)
-            throw std::runtime_error("tensor scheduling policy stalled: insufficient free memory");
+            throw TensorPolicyStall("tensor scheduling policy stalled: insufficient free memory");
         Tick now;
         if (ends.empty()) now = arrivals[arrived].first;
         else if (arrived == n) now = std::get<0>(ends.top());

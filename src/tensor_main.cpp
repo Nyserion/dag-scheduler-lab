@@ -1,11 +1,14 @@
-#include "dag/tensor.hpp"
+#include "dag/tensor_resilient.hpp"
 #include <iostream>
 #include <stdexcept>
 #include <string>
 
-int main(int argc, char**) {
+int main(int argc, char** argv) {
     try {
-        if (argc != 1) throw std::invalid_argument("usage: dag-tensor < input.txt");
+        bool resilient = false;
+        if (argc == 2 && std::string(argv[1]) == "resilient") resilient = true;
+        else if (argc != 1 && (argc != 2 || std::string(argv[1]) != "greedy"))
+            throw std::invalid_argument("usage: dag-tensor [greedy|resilient] < input.txt");
         dag::Tick n, d, bandwidth;
         if (!(std::cin >> n >> d >> bandwidth) || n < 0 || n > 100000 ||
             d <= 0 || d > 10000 || bandwidth <= 0)
@@ -35,7 +38,8 @@ int main(int argc, char**) {
         }
         std::string trailing;
         if (std::cin >> trailing) throw std::invalid_argument("unexpected trailing input");
-        const auto result = dag::schedule_tensors(tasks, devices, bandwidth);
+        const auto result = resilient ? dag::schedule_tensors_resilient(tasks, devices, bandwidth)
+                                      : dag::schedule_tensors(tasks, devices, bandwidth);
         std::cout << "kind,task,producer,source,destination,start,end,bytes\n";
         for (std::size_t i = 0; i < result.tasks.size(); ++i) {
             const auto& p = result.tasks[i];

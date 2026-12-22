@@ -10,6 +10,7 @@ An experimental C++17 library and command-line simulator for dependency-aware ta
 - Event-driven simulation (including long idle periods), CSV output
 - Incremental causal online admission API with immutable started placements
 - Fixed-placement tensor simulation, directed-link contention and explicit memory lifetimes
+- Optional bounded memory-stall recovery with the original greedy path preserved
 - Independent interval/resource validation and paired synthetic benchmark
 
 ## Build and run
@@ -87,9 +88,23 @@ original scheduler and online API; neither was silently changed. The two
 examples have verified makespans of 8 and 6 simulation ticks, respectively.
 See [tensor simulation semantics, format and a worked fan-out](docs/TENSOR-SIMULATION.md).
 
+## Recovering resource stalls (v0.3)
+
+```sh
+./build/dag-tensor greedy < examples/tensor_stall.txt
+./build/dag-tensor resilient < examples/tensor_stall.txt
+```
+
+The first command reports a stall; the second schedules the same input in four
+simulation ticks. The resilient API first tries the original concurrent
+scheduler, preserving every successful result unchanged. On a policy stall it
+tries bounded serialized topological orders with exact memory accounting.
+See [recovery semantics and counterexamples](docs/RESILIENT-SCHEDULING.md).
+This is not a universal feasibility proof or a makespan optimizer.
+
 ## Evaluation
 
-`make test` runs deterministic boundary checks and 300 paired synthetic graphs (50 tasks each, fixed seed 20261223), five additional fixed workload families (160 pairs), 192 online differential cases, and independent tensor simulation tests. Both policies see exactly the same graphs. The test includes every win, tie and loss, and rejects resource, dependency or timestamp violations. See [BENCHMARK.md](BENCHMARK.md) for the initial measured results and limitations.
+`make test` runs deterministic boundary checks and 300 paired synthetic graphs (50 tasks each, fixed seed 20261223), five additional fixed workload families (160 pairs), 192 online differential cases, and independent tensor simulation tests, and 320 paired resilience comparisons. Both policies see exactly the same graphs. The test includes every win, tie and loss, and rejects resource, dependency or timestamp violations. See [BENCHMARK.md](BENCHMARK.md) for the initial measured results and limitations.
 
 ## Roadmap
 

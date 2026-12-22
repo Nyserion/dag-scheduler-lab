@@ -60,3 +60,28 @@ feasible execution witnesses, this greedy policy found 55 legal schedules
 and stalled on 9 (seeds 1, 20, 32, 41, 43, 52, 55, 61, 63). Those failures are retained; a policy stall is not a
 proof of infeasibility. This is a simulator correctness and limitation
 test, not a GPU benchmark.
+
+## Memory-stall recovery (v0.3)
+
+A separate bounded serialized-order search is invoked only when the original
+greedy policy reports a memory stall. Compared against the exact same
+inputs, using the independent trace oracle and a constructive feasible
+witness for each tight-memory graph:
+
+| Family | Cases | Original complete | Recovery complete |
+|---|---:|---:|---:|
+| Frozen generous memory | 128 | 128 | 128 |
+| Frozen tight memory | 64 | 55 | 64 |
+| New relabeled reciprocal pairs | 64 | 53 | 64 |
+| New diamond fork/join | 64 | 20 | 64 |
+| Total | 320 | 256 | 320 |
+
+The restored 64 schedules all passed memory, precedence, duration, and
+directed-link constraints. Each was rerun to verify deterministic output.
+All 256 jointly successful cases had identical computation and transfer
+traces and the same aggregate makespan (9,878 simulation ticks). This is
+an improvement in completion coverage (80% to 100% on this suite), not a
+speedup. The two new families were defined before evaluating the candidate.
+An independently constructed forced-prefetch counterexample remains
+uncovered; see [recovery limitations](docs/RESILIENT-SCHEDULING.md).
+Reproduce using `make test` and `tests/resilient_test.cpp`.
