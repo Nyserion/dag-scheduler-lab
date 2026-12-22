@@ -1,0 +1,44 @@
+# Initial paired baseline (2026-12-23)
+
+Build: local GCC C++17, -O2 -Wall -Wextra -Wpedantic, Linux.
+Workload: 300 deterministic synthetically generated DAGs, 50 tasks each, identical input per policy. See tests/test.cpp for generator and seed. Devices: 10 memory units / 2 slots and 18 units / 3 slots.
+
+| Metric | Release-order baseline | Critical-path |
+|---|---:|---:|
+| Legal schedules | 300/300 | 300/300 |
+| Sum of makespans (simulation units) | 83,677 | 80,703 |
+
+Critical-path outcome: 205 wins, 10 ties, 85 losses. Aggregate makespan reduction: approximately 3.55%. These generated cases are a development suite, not a held-out benchmark and not an official competition score. Both variants have the same device-selection heuristic. No cherry-picked cases or omitted losses. Do not infer real GPU execution-time improvements from simulated makespan.
+
+## Reproduce
+
+Run make test. To compare new policies, freeze the generator and seed first, then additionally use independently defined workload families. Report failed runs, ties, and regressions.
+
+## Additional independent workload families
+
+Separate fixed generator in `tests/validation.cpp`; 32 seeds per family. All
+320 generated schedules passed the library and independent validators; 11
+malformed input classes were rejected by both policies.
+
+| Family | Baseline sum | Critical-path sum | Wins / ties / losses |
+|---|---:|---:|---:|
+| Chain | 14,008 | 14,008 | 0 / 32 / 0 |
+| Wide | 3,796 | 3,649 | 28 / 0 / 4 |
+| Fork/join | 6,287 | 5,916 | 32 / 0 / 0 |
+| Memory skew | 5,327 | 5,007 | 24 / 0 / 8 |
+| Release waves | 6,714 | 6,501 | 26 / 4 / 2 |
+| Total | 36,132 | 35,081 | 110 / 36 / 14 |
+
+Aggregate simulated makespan fell by approximately 2.91%; all losses are
+included. This is a synthetic development benchmark, not a representative
+hardware or production workload.
+
+## Online API validation
+
+`tests/online_test.cpp` uses 192 fixed seeds, eight increasing-timestamp
+batches per seed. After incremental admission, all placements exactly match
+the offline release-order reference on these cases and pass the resource and
+dependency validator. Targeted tests cover future-reference rejection,
+same-timestamp semantics, batch cycles, invalid admission preserving state,
+and long idle intervals. This tests causal behavior and validity, not a
+performance advantage over offline scheduling.
