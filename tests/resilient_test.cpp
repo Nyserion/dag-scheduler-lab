@@ -423,7 +423,8 @@ void matrix() {
     }
     for (auto* group : {&generous, &previous, &pairs, &joins}) group->print();
     require(generous.baseline == 128 && previous.baseline == 55, "frozen baseline drift");
-    require(previous.resilient == previous.samples, "known tight recoveries regressed");
+    require(previous.resilient == previous.samples && pairs.resilient == pairs.samples &&
+            joins.resilient == joins.samples, "frozen fixture recovery regressed");
 }
 } // namespace
 
