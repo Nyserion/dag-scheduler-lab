@@ -9,6 +9,7 @@ An experimental C++17 library and command-line simulator for dependency-aware ta
 - Heterogeneous device memory capacities and concurrency limits
 - Event-driven simulation (including long idle periods), CSV output
 - Incremental causal online admission API with immutable started placements
+- Fixed-placement tensor simulation, directed-link contention and explicit memory lifetimes
 - Independent interval/resource validation and paired synthetic benchmark
 
 ## Build and run
@@ -30,7 +31,7 @@ cd build && ctest -C Release --output-on-failure
 
 ## Model and input
 
-In the offline CLI, all tasks and their DAG are known at simulation start; release times constrain when tasks may start. The separate online API accepts batches incrementally and never sees tasks that have not arrived. Each task uses one slot and its stated memory for the half-open interval [start,end). Devices differ in capacity, not task execution speeds. Time and memory are integer units; tensor lifetimes, communication, preemption, hardware execution, deadline guarantees and energy are not modelled.
+In the offline CLI, all tasks and their DAG are known at simulation start; release times constrain when tasks may start. The separate online API accepts batches incrementally and never sees tasks that have not arrived. Each task uses one slot and its stated memory for the half-open interval [start,end). Devices differ in capacity, not task execution speeds. Time and memory are integer units; the original `dag-schedule` and online APIs do not model tensor lifetimes or communication; use the separate tensor simulator for those. Preemption, real hardware execution, deadline guarantees and energy are not modelled.
 
 The input is plain whitespace-separated text: task count and device count; then one memory/slot pair per device; then one row per task containing duration, memory, release, predecessor count and zero-based predecessor IDs. Example:
 
@@ -72,14 +73,28 @@ placements kept immutable. `finish()` drains admitted tasks and seals the
 scheduler. The online policy is release-order only; offline critical-path
 analysis has information the online policy does not.
 
+## Tensor and transfer simulation (v0.2)
+
+```sh
+./build/dag-tensor < examples/tensor_transfer.txt
+./build/dag-tensor < examples/tensor_local.txt
+```
+
+The new simulator accepts explicit device assignments and edge tensor sizes.
+It tracks producer output buffers, destination buffers during copies, task
+workspaces, dependency readiness and serial links. This is separate from the
+original scheduler and online API; neither was silently changed. The two
+examples have verified makespans of 8 and 6 simulation ticks, respectively.
+See [tensor simulation semantics, format and a worked fan-out](docs/TENSOR-SIMULATION.md).
+
 ## Evaluation
 
-`make test` runs deterministic boundary checks and 300 paired synthetic graphs (50 tasks each, fixed seed 20261223), five additional fixed workload families (160 pairs), and 192 online differential cases. Both policies see exactly the same graphs. The test includes every win, tie and loss, and rejects resource, dependency or timestamp violations. See [BENCHMARK.md](BENCHMARK.md) for the initial measured results and limitations.
+`make test` runs deterministic boundary checks and 300 paired synthetic graphs (50 tasks each, fixed seed 20261223), five additional fixed workload families (160 pairs), 192 online differential cases, and independent tensor simulation tests. Both policies see exactly the same graphs. The test includes every win, tie and loss, and rejects resource, dependency or timestamp violations. See [BENCHMARK.md](BENCHMARK.md) for the initial measured results and limitations.
 
 ## Roadmap
 
 - Frozen, more varied workload families and per-device execution costs
-- Communication and persistent edge-memory accounting
+- Placement strategies for the explicit tensor model; shared buffers, spill and multi-hop topology
 - More online policies and arrival models
 - Documentation and examples for embedded task graphs
 

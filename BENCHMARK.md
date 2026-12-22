@@ -42,3 +42,21 @@ dependency validator. Targeted tests cover future-reference rejection,
 same-timestamp semantics, batch cycles, invalid admission preserving state,
 and long idle intervals. This tests causal behavior and validity, not a
 performance advantage over offline scheduling.
+
+## Tensor simulation validation (v0.2)
+
+The independent oracle in `tests/tensor_test.cpp` reconstructs resource
+intervals from returned traces, checking distinct source and destination
+edge allocations, compute slot capacity, directed link serialization,
+dependency order and makespan. Eight hand-calculated feasible cases, six
+malformed input classes and a time-overflow rejection are covered, including deliberate corruptions of
+traces to exercise the validator. On 128 fixed generous-memory workloads
+(32 each for one, two, three and four devices), all 128 completed and
+passed the independent validator. The cross-device transfer counts were
+0, 301, 229 and 417 respectively.
+
+On 64 additional tight-memory workloads with independently constructed
+feasible execution witnesses, this greedy policy found 55 legal schedules
+and stalled on 9 (seeds 1, 20, 32, 41, 43, 52, 55, 61, 63). Those failures are retained; a policy stall is not a
+proof of infeasibility. This is a simulator correctness and limitation
+test, not a GPU benchmark.
